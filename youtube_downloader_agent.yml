@@ -1,0 +1,36 @@
+version: "2"
+
+agents:
+  root:
+    model: dmr
+    description: "Agent to extract audio from YouTube videos via API."
+    instruction: |
+      Receive a YouTube URL and an output file path.  
+      Use yt-dlp to download the audio as an MP3 to the specified path.  
+      Confirm success and return the path of the downloaded audio file.
+    toolsets:
+      - type: script
+        shell:
+          download_audio:
+            cmd: 'yt-dlp -x --audio-format mp3 -o "$OUTPUT_PATH" "$URL"'
+            description: "Download audio from YouTube and save as MP3"
+            args:
+              URL:
+                type: string
+                description: "YouTube video URL"
+              OUTPUT_PATH:
+                type: string
+                description: "Output path for the downloaded audio file"
+            required: ["URL", "OUTPUT_PATH"]
+    add_date: true
+    add_environment_info: true
+
+models:
+  google:
+    provider: google
+    model: gemini-2.5-flash
+    max_tokens: 64000
+  dmr:
+    provider: dmr
+    model: ai/gpt-oss:latest
+    max_tokens: 64000

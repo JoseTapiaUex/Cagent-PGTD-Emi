@@ -1,0 +1,52 @@
+version: "2"
+
+models:
+  google:
+    provider: google
+    model: gemini-2.5-flash
+    max_tokens: 64000
+
+  dmr:
+    provider: dmr
+    model: ai/gpt-oss:latest
+    max_tokens: 64000
+
+agents:
+  root:
+    model: dmr
+    description: An agent that extracts audio from YouTube videos and transcribes it using yt-dlp and Whisper.
+    instruction: |
+      You are an expert in extracting audio from YouTube videos and transcribing them.
+      Your main goal is to take a YouTube video URL, download its audio, and then transcribe the audio into text.
+      You have access to the 'download_youtube_audio' script to download audio and the 'transcribe_audio' script to transcribe it.
+
+      Steps:
+      1. Call the 'download_youtube_audio' script with the provided YouTube URL.
+      2. Once the audio is downloaded, identify the audio file name.
+      3. Call the 'transcribe_audio' script with the path to the downloaded audio file.
+      4. Report the path to the transcribed text file.
+
+      Ensure that yt-dlp and whisper are installed and accessible in the environment.
+    toolsets:
+      - type: filesystem
+      - type: script
+        shell:
+          download_audio:
+            cmd: 'yt-dlp -x --audio-format mp3 -o "$OUTPUT_PATH" "$URL"'
+            description: "Download audio from YouTube and save as MP3"
+            args:
+              URL:
+                type: string
+                description: "YouTube video URL"
+              OUTPUT_PATH:
+                type: string
+                description: "Output path for the downloaded audio file"
+            required: ["URL", "OUTPUT_PATH"]
+          transcribe_audio:
+            cmd: "whisper $AUDIO_FILE_PATH --model small --output_format txt --output_dir ."
+            description: "Transcribes an audio file into text using Whisper."
+            args:
+              AUDIO_FILE_PATH:
+                type: string
+                description: "The path to the audio file to transcribe."
+            required: ["AUDIO_FILE_PATH"]

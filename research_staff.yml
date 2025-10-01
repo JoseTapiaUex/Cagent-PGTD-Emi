@@ -1,0 +1,55 @@
+version: "2"
+
+agents:
+  root:
+    model: gemini
+    description: Entrypoint that coordinates article search and synthesis.
+    instruction: |
+      1. Receive a search query from the user.
+      2. Delegate the query to `search_agent` to obtain a list of relevant URLs.
+      3. For each URL, use `fetch_agent` to download the article content.
+      4. Pass the collected contents to `synthesize_agent` to produce a concise summary.
+      5. Return the final summary to the user.
+    sub_agents:
+      - search_agent
+      - fetch_agent
+      - synthesize_agent
+
+  search_agent:
+    model: gemini
+    description: Searches for articles using DuckDuckGo.
+    instruction: |
+      Use the DuckDuckGo MCP server to perform a web search for the provided query.
+      Return a JSON array with up to 5 objects, each containing:
+        - title: Title of the result
+        - url: Link to the article
+      Only include results that are likely to be full articles (skip ads or very short snippets).
+    toolsets:
+      - type: mcp
+        ref: docker:duckduckgo
+
+  fetch_agent:
+    model: gemini
+    description: Downloads article content from a given URL.
+    instruction: |
+      Accept a URL and fetch its content using `curl`.
+      Strip HTML tags to extract plain text (you can use `sed` or `pup` if available).
+      Return the cleaned text. If the fetch fails, return an error message.
+    toolsets:
+      - type: shell
+
+  synthesize_agent:
+    model: gemini
+    description: Summarizes and synthesizes fetched article text.
+    instruction: |
+      Generate a concise summary (> 500 words) that captures the main points,
+      key facts, and any notable conclusions from the combined texts.
+      Ensure the summary is coherent and well‑structured. Use markdown formatting and save it to a markdown file.
+    toolsets:
+      - type: filesystem
+
+models:
+  gemini:
+    provider: google
+    model: gemini-2.5-flash-preview-09-2025
+    max_tokens: 32000
